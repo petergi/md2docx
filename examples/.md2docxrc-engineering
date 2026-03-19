@@ -1,0 +1,4 @@
+highlight=pygments
+toc=true
+number=true
+output=docx
