@@ -8,11 +8,10 @@ md2docx is a Bash CLI tool that converts Markdown files to Word (DOCX) or PDF do
 
 ## Architecture
 
-Two-layer pipeline with separated concerns:
+Pipeline with separated concerns:
 
-1. **`md2docx.sh`** — Entry point. Parses CLI args, loads `.md2docxrc` config (global then project-level), validates dependencies, invokes Pandoc with a Lua filter for table borders.
-2. **`reference.docx`** — Pandoc reference doc controlling Word typography, layout, and table styling. Contains a customized "Table Grid" style with `#CCCCCC` borders. Edit this binary file in Word to change document styling.
-3. **`table-borders.lua`** — Pandoc Lua filter that applies the "Table Grid" style to all tables during DOCX conversion. The actual border appearance is defined in `reference.docx`.
+1. **`md2docx.sh`** — Entry point. Parses CLI args, loads `.md2docxrc` config (global then project-level), validates dependencies, invokes Pandoc, then post-processes the DOCX to inject table borders.
+2. **`reference.docx`** — Pandoc reference doc controlling Word typography and layout (fonts, headings, code block appearance). Edit this binary file in Word to change document styling.
 
 ## Dependencies
 
@@ -66,9 +65,9 @@ See `examples/` for sample config presets.
 
 ## Key Details
 
-- The script resolves `reference.docx` and `table-borders.lua` relative to its own location via `SCRIPT_DIR`, so it works correctly when installed globally (e.g., in `~/bin/`).
+- The script resolves `reference.docx` relative to its own location via `SCRIPT_DIR`, so it works correctly when installed globally (e.g., in `~/bin/`).
 - `--docx` and `--pdf` are mutually exclusive CLI flags.
-- Table border styling (`#CCCCCC`) is defined in the "Table Grid" style inside `reference.docx`. If you replace `reference.docx`, ensure the Table Grid style carries over or tables will get default black borders.
+- Table borders (`#CCCCCC`, size 6) are injected via shell post-processing (unzip/sed/zip) — not via Pandoc styles, which don't render reliably in Word.
 - Output files are written next to the input file, not to CWD.
 - Pandoc version is auto-detected: v3+ uses `--syntax-highlighting`, v2 uses `--highlight-style`.
 

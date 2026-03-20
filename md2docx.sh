@@ -122,7 +122,25 @@ OUTPUT_PDF="${INPUT_DIR}/${BASENAME}.pdf"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 REFERENCE_DOC="$SCRIPT_DIR/reference.docx"
-LUA_FILTER="$SCRIPT_DIR/table-borders.lua"
+
+# -------------------------
+# Table border post-processing
+# -------------------------
+
+BORDER_XML='<w:tcBorders><w:top w:val="single" w:sz="6" w:space="0" w:color="CCCCCC"/><w:left w:val="single" w:sz="6" w:space="0" w:color="CCCCCC"/><w:bottom w:val="single" w:sz="6" w:space="0" w:color="CCCCCC"/><w:right w:val="single" w:sz="6" w:space="0" w:color="CCCCCC"/></w:tcBorders>'
+
+fix_table_borders() {
+    local docx="$1"
+    local tmpdir
+    tmpdir=$(mktemp -d)
+
+    unzip -q -o "$docx" -d "$tmpdir"
+    # Handle both self-closing <w:tcPr /> and open/close <w:tcPr>...</w:tcPr>
+    sed -i '' "s|<w:tcPr />|<w:tcPr>${BORDER_XML}</w:tcPr>|g; s|</w:tcPr>|${BORDER_XML}</w:tcPr>|g" "$tmpdir/word/document.xml"
+    (cd "$tmpdir" && zip -q -r - .) > "$docx"
+
+    rm -rf "$tmpdir"
+}
 
 # -------------------------
 # Dependency checks
@@ -184,11 +202,13 @@ if [ "$OUTPUT_MODE" = "docx" ]; then
     -o "$OUTPUT_DOCX" \
     --from=markdown \
     --reference-doc="$REFERENCE_DOC" \
-    --lua-filter="$LUA_FILTER" \
     "$HIGHLIGHT_FLAG=$HIGHLIGHT_STYLE" \
     --standalone \
     --columns=100 \
     "${PANDOC_OPTS[@]}"
+
+    log "Fixing table borders..."
+    fix_table_borders "$OUTPUT_DOCX"
 
     echo "   Done"
     echo "   DOCX: $OUTPUT_DOCX"

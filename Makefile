@@ -29,7 +29,6 @@ example-pdf: check
 install:
 	@mkdir -p $(HOME)/bin
 	@cp $(SCRIPT) $(HOME)/bin/md2docx
-	@cp table-borders.lua $(HOME)/bin/table-borders.lua
 	@cp reference.docx $(HOME)/bin/reference.docx
 	@chmod +x $(HOME)/bin/md2docx
 	@echo "Installed to ~/bin/md2docx"
@@ -37,7 +36,7 @@ install:
 
 ## uninstall: Remove md2docx from ~/bin
 uninstall:
-	@rm -f $(HOME)/bin/md2docx $(HOME)/bin/table-borders.lua $(HOME)/bin/reference.docx
+	@rm -f $(HOME)/bin/md2docx $(HOME)/bin/reference.docx
 	@echo "Uninstalled md2docx from ~/bin"
 
 ## lint: Run shellcheck on md2docx.sh (if installed)
