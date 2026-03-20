@@ -122,7 +122,7 @@ OUTPUT_PDF="${INPUT_DIR}/${BASENAME}.pdf"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 REFERENCE_DOC="$SCRIPT_DIR/reference.docx"
-FIX_SCRIPT="$SCRIPT_DIR/fix_tables.py"
+LUA_FILTER="$SCRIPT_DIR/table-borders.lua"
 
 # -------------------------
 # Dependency checks
@@ -140,15 +140,6 @@ else
     HIGHLIGHT_FLAG="--highlight-style"
 fi
 
-command -v python3 >/dev/null || {
-    echo "❌ Python3 is not installed"
-    exit 1
-}
-
-python3 -c "import docx" >/dev/null 2>&1 || {
-    echo "❌ python-docx not installed. Run: python3 -m pip install python-docx"
-    exit 1
-}
 
 # -------------------------
 # Verbose logging
@@ -193,14 +184,12 @@ if [ "$OUTPUT_MODE" = "docx" ]; then
     -o "$OUTPUT_DOCX" \
     --from=markdown \
     --reference-doc="$REFERENCE_DOC" \
+    --lua-filter="$LUA_FILTER" \
     "$HIGHLIGHT_FLAG=$HIGHLIGHT_STYLE" \
     --standalone \
     --columns=100 \
     "${PANDOC_OPTS[@]}"
-    
-    echo " Fixing table borders..."
-    python3 "$FIX_SCRIPT" "$OUTPUT_DOCX"
-    
+
     echo "   Done"
     echo "   DOCX: $OUTPUT_DOCX"
 fi

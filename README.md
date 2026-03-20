@@ -9,7 +9,7 @@ Why? Because Markdown is great for writing, but Word is still required for deliv
 - Markdown to DOCX conversion (high-quality output)
 - Markdown to PDF conversion
 - Syntax-highlighted code blocks
-- Deterministic table borders (post-processing fix)
+- Deterministic table borders (via Lua filter)
 - Optional Table of Contents (TOC)
 - Optional section numbering
 - Configurable syntax highlighting themes
@@ -22,13 +22,9 @@ Why? Because Markdown is great for writing, but Word is still required for deliv
 ```text
 Markdown
    |
-Pandoc (structure + content) + reference.docx (styling)
+Pandoc + reference.docx (styling) + table-borders.lua (table style)
    |
-DOCX
-   |
-Python post-processing (fix table borders)
-   |
-Final document
+Final DOCX / PDF
 ```
 
 This tool intentionally separates concerns:
@@ -36,30 +32,16 @@ This tool intentionally separates concerns:
 | Layer | Responsibility |
 | --- | --- |
 | `md2docx.sh` | Orchestration — args, config, dependency checks |
-| `reference.docx` | Typography and layout |
-| `fix_tables.py` | Deterministic table formatting |
+| `reference.docx` | Typography, layout, and table border styling |
+| `table-borders.lua` | Applies "Table Grid" style to all tables |
 
 ## Requirements
 
-Make sure the following are installed:
+Make sure Pandoc is installed: <https://pandoc.org/installing.html>
 
-1. **Pandoc** — <https://pandoc.org/installing.html>
-
-   ```sh
-   pandoc --version
-   ```
-
-2. **Python 3**
-
-   ```sh
-   python3 --version
-   ```
-
-3. **python-docx**
-
-   ```sh
-   python3 -m pip install python-docx
-   ```
+```sh
+pandoc --version
+```
 
 Or just run:
 
@@ -82,7 +64,7 @@ chmod +x md2docx.sh
 make install
 ```
 
-This copies `md2docx`, `fix_tables.py`, and `reference.docx` to `~/bin/`. Ensure `~/bin` is in your `PATH`:
+This copies `md2docx`, `table-borders.lua`, and `reference.docx` to `~/bin/`. Ensure `~/bin` is in your `PATH`:
 
 ```sh
 export PATH="$HOME/bin:$PATH"
@@ -179,7 +161,7 @@ pandoc --list-highlight-styles
 
 ## Tables
 
-Pandoc does not reliably apply table borders in DOCX output. This tool solves that by post-processing the generated DOCX and injecting borders at the cell level, ensuring consistent rendering in Word every time.
+Pandoc does not reliably apply table borders in DOCX output. This tool solves that with a Lua filter that applies a customized "Table Grid" Word style (light gray `#CCCCCC` borders) to all tables during conversion.
 
 ## Notes
 
@@ -202,15 +184,15 @@ Edit `reference.docx` in Word to control fonts, headings, and code block appeara
 
 ### Table styling
 
-Edit `fix_tables.py` to change border color, thickness, header styling, or add zebra striping.
+Edit the "Table Grid" style inside `reference.docx` in Word to change border color, thickness, or other table appearance. The `table-borders.lua` filter applies this style to all tables.
 
 ## Project Structure
 
 ```text
 md2docx/
 ├── md2docx.sh          # CLI script (entry point)
-├── fix_tables.py       # Table border post-processor
-├── reference.docx      # Word style template
+├── table-borders.lua   # Pandoc Lua filter for table borders
+├── reference.docx      # Word style template (includes Table Grid style)
 ├── Makefile            # Build and workflow targets
 ├── examples/
 │   ├── sample.md               # Example input

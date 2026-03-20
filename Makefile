@@ -15,8 +15,6 @@ help:
 check:
 	@echo "Checking dependencies..."
 	@command -v pandoc >/dev/null && echo "  pandoc: $$(pandoc --version | head -1)" || (echo "  pandoc: MISSING" && exit 1)
-	@command -v python3 >/dev/null && echo "  python3: $$(python3 --version)" || (echo "  python3: MISSING" && exit 1)
-	@python3 -c "import docx" 2>/dev/null && echo "  python-docx: OK" || (echo "  python-docx: MISSING (run: python3 -m pip install python-docx)" && exit 1)
 	@echo "All dependencies OK."
 
 ## example: Convert the sample markdown to DOCX
@@ -31,7 +29,7 @@ example-pdf: check
 install:
 	@mkdir -p $(HOME)/bin
 	@cp $(SCRIPT) $(HOME)/bin/md2docx
-	@cp fix_tables.py $(HOME)/bin/fix_tables.py
+	@cp table-borders.lua $(HOME)/bin/table-borders.lua
 	@cp reference.docx $(HOME)/bin/reference.docx
 	@chmod +x $(HOME)/bin/md2docx
 	@echo "Installed to ~/bin/md2docx"
@@ -39,7 +37,7 @@ install:
 
 ## uninstall: Remove md2docx from ~/bin
 uninstall:
-	@rm -f $(HOME)/bin/md2docx $(HOME)/bin/fix_tables.py $(HOME)/bin/reference.docx
+	@rm -f $(HOME)/bin/md2docx $(HOME)/bin/table-borders.lua $(HOME)/bin/reference.docx
 	@echo "Uninstalled md2docx from ~/bin"
 
 ## lint: Run shellcheck on md2docx.sh (if installed)
