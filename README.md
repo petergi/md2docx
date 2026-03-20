@@ -9,7 +9,7 @@ Why? Because Markdown is great for writing, but Word is still required for deliv
 - Markdown to DOCX conversion (high-quality output)
 - Markdown to PDF conversion
 - Syntax-highlighted code blocks
-- Deterministic table borders (via Lua filter)
+- Deterministic table borders (shell post-processing)
 - Optional Table of Contents (TOC)
 - Optional section numbering
 - Configurable syntax highlighting themes
@@ -22,18 +22,21 @@ Why? Because Markdown is great for writing, but Word is still required for deliv
 ```text
 Markdown
    |
-Pandoc + reference.docx (styling) + table-borders.lua (table style)
+Pandoc + reference.docx (styling)
    |
-Final DOCX / PDF
+DOCX
+   |
+Shell post-processing (inject table borders)
+   |
+Final document
 ```
 
 This tool intentionally separates concerns:
 
 | Layer | Responsibility |
 | --- | --- |
-| `md2docx.sh` | Orchestration — args, config, dependency checks |
-| `reference.docx` | Typography, layout, and table border styling |
-| `table-borders.lua` | Applies "Table Grid" style to all tables |
+| `md2docx.sh` | Orchestration + table border injection |
+| `reference.docx` | Typography and layout |
 
 ## Requirements
 
@@ -64,7 +67,7 @@ chmod +x md2docx.sh
 make install
 ```
 
-This copies `md2docx`, `table-borders.lua`, and `reference.docx` to `~/bin/`. Ensure `~/bin` is in your `PATH`:
+This copies `md2docx` and `reference.docx` to `~/bin/`. Ensure `~/bin` is in your `PATH`:
 
 ```sh
 export PATH="$HOME/bin:$PATH"
@@ -161,7 +164,7 @@ pandoc --list-highlight-styles
 
 ## Tables
 
-Pandoc does not reliably apply table borders in DOCX output. This tool solves that with a Lua filter that applies a customized "Table Grid" Word style (light gray `#CCCCCC` borders) to all tables during conversion.
+Pandoc does not reliably apply table borders in DOCX output. This tool solves that by post-processing the generated DOCX — injecting cell-level borders (`#CCCCCC`) directly into the XML via `unzip`/`sed`/`zip`.
 
 ## Notes
 
@@ -184,15 +187,14 @@ Edit `reference.docx` in Word to control fonts, headings, and code block appeara
 
 ### Table styling
 
-Edit the "Table Grid" style inside `reference.docx` in Word to change border color, thickness, or other table appearance. The `table-borders.lua` filter applies this style to all tables.
+Edit the `BORDER_XML` constant in `md2docx.sh` to change border color, thickness, or style.
 
 ## Project Structure
 
 ```text
 md2docx/
-├── md2docx.sh          # CLI script (entry point)
-├── table-borders.lua   # Pandoc Lua filter for table borders
-├── reference.docx      # Word style template (includes Table Grid style)
+├── md2docx.sh          # CLI script (entry point + table border fix)
+├── reference.docx      # Word style template
 ├── Makefile            # Build and workflow targets
 ├── examples/
 │   ├── sample.md               # Example input

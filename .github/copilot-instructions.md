@@ -2,19 +2,17 @@
 
 ## Project
 
-md2docx is a Bash CLI tool that converts Markdown to DOCX/PDF using Pandoc with a Lua filter for guaranteed table borders.
+md2docx is a Bash CLI tool that converts Markdown to DOCX/PDF using Pandoc with shell post-processing for guaranteed table borders.
 
 ## Stack
 
-- **Shell:** Bash (`md2docx.sh`) — CLI entry point, arg parsing, config loading, orchestration
-- **Lua:** `table-borders.lua` — Pandoc Lua filter applying "Table Grid" style to tables
+- **Shell:** Bash (`md2docx.sh`) — CLI entry point, arg parsing, config loading, orchestration, table border injection
 - **Pandoc:** Document conversion engine with `reference.docx` for styling
 
 ## Architecture
 
-1. `md2docx.sh` — orchestration (args, config, dependency checks, invokes Pandoc with Lua filter)
-2. `reference.docx` — Word template controlling fonts, headings, layout, and table border styling (customized "Table Grid" style with `#CCCCCC` borders)
-3. `table-borders.lua` — applies the "Table Grid" Word style to all tables during conversion
+1. `md2docx.sh` — orchestration (args, config, dependency checks, invokes Pandoc, post-processes DOCX to inject cell-level borders via unzip/sed/zip)
+2. `reference.docx` — Word template controlling fonts, headings, layout
 
 ## Conventions
 
@@ -26,7 +24,7 @@ md2docx is a Bash CLI tool that converts Markdown to DOCX/PDF using Pandoc with 
 ## When modifying
 
 - Pandoc is the only required dependency — keep it that way
-- Preserve the separation: shell (orchestration), reference.docx (styling), Lua (table borders)
+- Preserve the separation: shell (orchestration + post-processing), reference.docx (styling)
 - Update example configs in `examples/` if adding new config keys
 - Test with `make check` for dependency validation and `make example` for a conversion run
-- If replacing `reference.docx`, ensure the "Table Grid" style with `#CCCCCC` borders is preserved
+- Table borders are injected via `BORDER_XML` constant in `md2docx.sh` — edit there to change color/weight
