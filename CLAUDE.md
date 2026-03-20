@@ -4,20 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-md2docx is a Bash CLI tool that converts Markdown files to Word (DOCX) or PDF documents using Pandoc, with Python post-processing to guarantee table borders.
+md2docx is a Bash CLI tool that converts Markdown files to Word (DOCX) or PDF documents using Pandoc, with a Lua filter to guarantee table borders.
 
 ## Architecture
 
-Three-layer pipeline with separated concerns:
+Two-layer pipeline with separated concerns:
 
-1. **`md2docx.sh`** — Entry point. Parses CLI args, loads `.md2docxrc` config (global then project-level), validates dependencies, invokes Pandoc, then runs Python post-processing (DOCX only).
-2. **`reference.docx`** — Pandoc reference doc controlling Word typography and layout (fonts, headings, code block appearance). Edit this binary file in Word to change document styling.
-3. **`fix_tables.py`** — Python post-processor using `python-docx` to inject cell-level borders into the generated DOCX. Pandoc does not reliably apply table borders, so this runs after every DOCX conversion.
+1. **`md2docx.sh`** — Entry point. Parses CLI args, loads `.md2docxrc` config (global then project-level), validates dependencies, invokes Pandoc with a Lua filter for table borders.
+2. **`reference.docx`** — Pandoc reference doc controlling Word typography, layout, and table styling. Contains a customized "Table Grid" style with `#CCCCCC` borders. Edit this binary file in Word to change document styling.
+3. **`table-borders.lua`** — Pandoc Lua filter that applies the "Table Grid" style to all tables during DOCX conversion. The actual border appearance is defined in `reference.docx`.
 
 ## Dependencies
 
-- **Pandoc** — document conversion engine (v2 or v3; script auto-detects highlight flag)
-- **Python 3** + **python-docx** — table border post-processing
+- **Pandoc** (v2+) — document conversion engine (script auto-detects highlight flag for v2 vs v3)
 - **LaTeX** (optional) — required only for PDF output (`--pdf` flag)
 
 ## Commands
@@ -67,14 +66,13 @@ See `examples/` for sample config presets.
 
 ## Key Details
 
-- The script resolves `reference.docx` and `fix_tables.py` relative to its own location via `SCRIPT_DIR`, so it works correctly when installed globally (e.g., in `~/bin/`).
+- The script resolves `reference.docx` and `table-borders.lua` relative to its own location via `SCRIPT_DIR`, so it works correctly when installed globally (e.g., in `~/bin/`).
 - `--docx` and `--pdf` are mutually exclusive CLI flags.
-- Table border color is hardcoded as `#CCCCCC` with size `6` in `fix_tables.py`.
+- Table border styling (`#CCCCCC`) is defined in the "Table Grid" style inside `reference.docx`. If you replace `reference.docx`, ensure the Table Grid style carries over or tables will get default black borders.
 - Output files are written next to the input file, not to CWD.
 - Pandoc version is auto-detected: v3+ uses `--syntax-highlighting`, v2 uses `--highlight-style`.
 
 ## Code Conventions
 
 - Shell scripts use `set -e` and `bash` (not `sh`).
-- Python scripts are standalone (no package structure, no venv required).
-- Keep the tool minimal — avoid adding dependencies beyond Pandoc and python-docx.
+- Keep the tool minimal — Pandoc is the only required dependency.

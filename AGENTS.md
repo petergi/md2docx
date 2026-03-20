@@ -10,12 +10,12 @@ Agent role definitions for AI-assisted development on this repository.
 
 - Run `md2docx.sh` with appropriate flags for the target format
 - Validate that dependencies are installed before attempting conversion (`make check`)
-- Report errors from Pandoc or python-docx clearly
+- Report errors from Pandoc clearly
 
 **Boundaries:**
 
 - Do not modify `reference.docx` — styling changes require human review in Word
-- Do not alter border styling in `fix_tables.py` without explicit approval
+- Do not alter `table-borders.lua` or the Table Grid style in `reference.docx` without explicit approval
 - Do not install system dependencies (Pandoc, LaTeX) automatically
 
 ## Maintainer Agent
@@ -25,15 +25,15 @@ Agent role definitions for AI-assisted development on this repository.
 **Responsibilities:**
 
 - Modify `md2docx.sh` for new CLI flags or config options
-- Update `fix_tables.py` for table formatting changes
+- Update `table-borders.lua` for table formatting changes
 - Keep README.md, CLAUDE.md, and example configs in sync with code changes
 - Run `make check` after any changes to verify nothing is broken
 
 **Boundaries:**
 
-- Keep the tool as a simple Bash + Python pipeline — do not introduce build systems, package managers, or compiled languages
-- Do not add dependencies beyond Pandoc and python-docx without discussion
-- Preserve the three-layer separation: shell (orchestration), reference.docx (styling), Python (post-processing)
+- Keep the tool as a simple Bash + Lua pipeline — do not introduce build systems, package managers, or compiled languages
+- Pandoc is the only required dependency — do not add others without discussion
+- Preserve the separation: shell (orchestration), reference.docx (styling), Lua filter (table borders)
 
 ## Reviewer Agent
 
