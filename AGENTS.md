@@ -1,47 +1,77 @@
 # AGENTS.md
 
-Agent role definitions for AI-assisted development on this repository.
+This file provides guidance to AI Agents when working with code in this repository.
 
-## Converter Agent
+## Project Overview
 
-**Role:** Performs markdown-to-document conversions.
+md2docx is a Bash CLI tool that converts Markdown files to Word (DOCX) or PDF documents using Pandoc, with a Lua filter to guarantee table borders.
 
-**Responsibilities:**
+## Architecture
 
-- Run `md2docx.sh` with appropriate flags for the target format
-- Validate that dependencies are installed before attempting conversion (`make check`)
-- Report errors from Pandoc clearly
+Pipeline with separated concerns:
 
-**Boundaries:**
+1. **`md2docx.sh`** — Entry point. Parses CLI args, loads `.md2docxrc` config (global then project-level), validates dependencies, invokes Pandoc, then post-processes the DOCX to inject table borders.
+2. **`reference.docx`** — Pandoc reference doc controlling Word typography and layout (fonts, headings, code block appearance). Edit this binary file in Word to change document styling.
 
-- Do not modify `reference.docx` — styling changes require human review in Word
-- Do not alter the `fix_table_borders` function or `BORDER_XML` constant in `md2docx.sh` without explicit approval
-- Do not install system dependencies (Pandoc, LaTeX) automatically
+## Dependencies
 
-## Maintainer Agent
+- **Pandoc** (v2+) — document conversion engine (script auto-detects highlight flag for v2 vs v3)
+- **LaTeX** (optional) — required only for PDF output (`--pdf` flag)
 
-**Role:** Evolves the tool's capabilities and fixes bugs.
+## Commands
 
-**Responsibilities:**
+```sh
+# Validate all dependencies are installed
+make check
 
-- Modify `md2docx.sh` for new CLI flags or config options
-- Update `BORDER_XML` in `md2docx.sh` for table formatting changes
-- Keep README.md, CLAUDE.md, and example configs in sync with code changes
-- Run `make check` after any changes to verify nothing is broken
+# Convert example file
+make example
 
-**Boundaries:**
+# Basic DOCX conversion
+./md2docx.sh input.md
 
-- Keep the tool as a single Bash script — do not introduce build systems, package managers, or compiled languages
-- Pandoc is the only required dependency — do not add others without discussion
-- Preserve the separation: shell (orchestration + table border post-processing), reference.docx (styling)
+# PDF output
+./md2docx.sh --pdf input.md
 
-## Reviewer Agent
+# With table of contents and section numbering
+./md2docx.sh --toc --number input.md
 
-**Role:** Reviews changes for correctness and consistency.
+# Change syntax highlighting theme (default: tango)
+./md2docx.sh --highlight zenburn input.md
 
-**Responsibilities:**
+# Verbose mode
+./md2docx.sh -v input.md
+```
 
-- Verify CLI flag parsing handles edge cases (missing args, conflicting flags)
-- Check that config file loading order is preserved (global < project < CLI)
-- Ensure output paths resolve correctly for both local and global installs
-- Confirm README examples match actual CLI behavior
+## Config
+
+Supports `.md2docxrc` config file. Loaded in order (later overrides earlier):
+
+1. `$HOME/.md2docxrc` (global)
+2. `.md2docxrc` (project-level, in CWD)
+3. CLI flags (highest priority)
+
+Key=value format:
+
+```ini
+output=docx
+highlight=tango
+toc=true
+number=true
+verbose=true
+```
+
+See `examples/` for sample config presets.
+
+## Key Details
+
+- The script resolves `reference.docx` relative to its own location via `SCRIPT_DIR`, so it works correctly when installed globally (e.g., in `~/bin/`).
+- `--docx` and `--pdf` are mutually exclusive CLI flags.
+- Table borders (`#CCCCCC`, size 6) are injected via shell post-processing (unzip/sed/zip) — not via Pandoc styles, which don't render reliably in Word.
+- Output files are written next to the input file, not to CWD.
+- Pandoc version is auto-detected: v3+ uses `--syntax-highlighting`, v2 uses `--highlight-style`.
+
+## Code Conventions
+
+- Shell scripts use `set -e` and `bash` (not `sh`).
+- Keep the tool minimal — Pandoc is the only required dependency.
